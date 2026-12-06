@@ -34,7 +34,7 @@ export const WordCaptions: React.FC<WordCaptionsProps> = ({
           const pop = spring({frame: frame - t[idx].start, fps, config: {damping: 10, mass: 0.4}});
           const visible = frame >= t[idx].start ? 1 : 0.35;
           return (
-            <span key={idx} style={{display: 'inline-block', margin: `0 ${12 * u}px`, color: isActive ? accent : ink, opacity: visible, transform: `scale(${isActive ? interpolate(pop, [0, 1], [0.8, 1.12], clamp) : 1})`}}>
+            <span key={idx} style={{display: 'inline-block', margin: `0 ${26 * u}px`, color: isActive ? accent : ink, opacity: visible, transform: `scale(${isActive ? interpolate(pop, [0, 1], [0.8, 1.12], clamp) : 1})`}}>
               {w}
             </span>
           );
