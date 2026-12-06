@@ -1,0 +1,15 @@
+{
+  "_note": "AI b-roll for the library and hero, generated with Higgsfield (Seedance 2.5). Drafts are 480p; finalize a draft at 1080p/4K by passing its draftJobId as draft_job_id (keeps the same motion). Drafts can be finalized for 7 days after creation (2026-12-06). Files are not committed; download them to public/clips/<name>.mp4.",
+  "clips": [
+    {"name": "product-bottle", "draftJobId": "ae90df66-55de-4219-a7b7-96b1b5eed7f3", "use": "Product hero shot, before/after"},
+    {"name": "sneaker-explode", "draftJobId": "fdf3604d-ef86-4173-a195-c931ea3f63c1", "use": "Product breakdown with callouts"},
+    {"name": "phone-scroll", "draftJobId": "bccde200-e9dc-4949-99dd-3434dbfe04de", "use": "Hook background: the scroll"},
+    {"name": "paint-splash", "draftJobId": "ecaf9a79-6de3-4933-8806-0863c9e1093a", "use": "Transition / energy shot"},
+    {"name": "particle-wave", "draftJobId": "2b13645f-fd48-4fe1-b3aa-80372358a666", "use": "Background behind headlines"},
+    {"name": "light-tunnel", "draftJobId": "84f99aa1-f95f-4fd0-b7a8-e9849ba600e7", "use": "Speed transition"},
+    {"name": "espresso-pour", "draftJobId": "c0b46276-21a4-4b89-9b9e-97f0bef7aee8", "use": "Food/beverage example creative"},
+    {"name": "street-walk", "draftJobId": "a77275e9-659f-4112-9353-cb1e1811745e", "use": "Fashion example creative"},
+    {"name": "ink-bloom", "draftJobId": "cbedcf30-dfc0-4e9a-a852-43a8c1de83c2", "use": "Background behind logo"},
+    {"name": "editor-desk", "draftJobId": "d8820739-e1f5-4151-b3fb-4c5256dbcf67", "use": "Behind-the-scenes / service shot"}
+  ]
+}
