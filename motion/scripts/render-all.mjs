@@ -12,7 +12,7 @@ const opaque = new Set(['GridBackground']);
 const ids = [
   'HookPunch', 'KineticHeadline', 'WordCaptions', 'Typewriter', 'LowerThird', 'Callout', 'AdCard',
   'SplitCompare', 'OfferBurst', 'CTAButton', 'UrgencyTimer', 'RatingBadge', 'Checklist', 'CountUpStat',
-  'MetricCard', 'BarCompare', 'LogoReveal', 'AccentWipe', 'GlitchFlash', 'IrisZoom', 'GridBackground',
+  'MetricCard', 'BarCompare', 'LogoReveal', 'AccentWipe', 'GlitchFlash', 'IrisZoom', 'FilmLook', 'GridBackground',
 ].filter((id) => id.includes(filter));
 
 for (const format of formats) {

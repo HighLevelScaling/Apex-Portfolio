@@ -6,7 +6,7 @@ const SERVICES = [
     tag: '01',
     title: 'Ad rebuilds',
     body: "Send us an ad that isn't working. We rebuild it with a scroll-stopping hook, the product in motion, captions and a clear offer, in every size Meta needs.",
-    tile: 'HookPunch',
+    tile: 'Svc-Rebuild',
   },
   {
     tag: '02',
@@ -18,7 +18,7 @@ const SERVICES = [
     tag: '03',
     title: 'YouTube motion graphics',
     body: 'Callouts, kinetic text, captions and transitions that keep viewers watching. Built from our motion library and matched to your brand.',
-    tile: 'WordCaptions',
+    tile: 'Svc-YouTube',
   },
 ];
 

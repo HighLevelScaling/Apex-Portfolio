@@ -7,6 +7,7 @@ import {Checklist} from './templates/Checklist';
 import {CountUpStat} from './templates/CountUpStat';
 import {CTAButton} from './templates/CTAButton';
 import {GridBackground} from './templates/GridBackground';
+import {FilmLook} from './templates/FilmLook';
 import {HookPunch} from './templates/HookPunch';
 import {KineticHeadline} from './templates/KineticHeadline';
 import {LogoReveal} from './templates/LogoReveal';
@@ -51,6 +52,7 @@ export const catalog: CatalogEntry[] = [
   {id: 'AccentWipe', category: 'Transition', description: 'Two-tone diagonal wipe (center on the cut)', durationInFrames: 20, component: AccentWipe, defaultProps: {}},
   {id: 'GlitchFlash', category: 'Transition', description: 'RGB slice glitch with white flash', durationInFrames: 12, component: GlitchFlash, defaultProps: {}},
   {id: 'IrisZoom', category: 'Transition', description: 'Accent ring grows to cover, then opens', durationInFrames: 24, component: IrisZoom, defaultProps: {}},
+  {id: 'FilmLook', category: 'Background', description: 'Film grain, vignette and letterbox overlay (wrap footage to also grade it)', durationInFrames: 60, component: FilmLook, defaultProps: {letterbox: 0.08}},
   {id: 'GridBackground', category: 'Background', description: 'Perspective grid with horizon glow, loops', durationInFrames: 120, component: GridBackground, defaultProps: {}, opaque: true},
 ];
 

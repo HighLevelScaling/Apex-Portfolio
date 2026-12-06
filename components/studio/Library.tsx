@@ -6,7 +6,7 @@ const TILES = [
   ['KineticHeadline', 'Kinetic text'],
   ['WordCaptions', 'Captions'],
   ['Callout', 'Product callouts'],
-  ['MetricCard', 'Data cards'],
+  ['UrgencyTimer', 'Countdowns'],
   ['BarCompare', 'Charts'],
   ['OfferBurst', 'Offers'],
   ['CTAButton', 'Calls to action'],
@@ -26,7 +26,7 @@ export default function Library() {
             </h2>
           </div>
           <p className="max-w-sm text-white/55">
-            Our own library of 21 motion graphics, built for ads. Every piece takes your colors and copy and
+            Our own library of 23 motion graphics, built for ads. Every piece takes your colors and copy and
             exports for Feed, Reels, Stories and YouTube, so new versions ship fast.
           </p>
         </Reveal>

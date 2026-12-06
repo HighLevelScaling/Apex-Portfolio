@@ -43,6 +43,10 @@ In a container without Chrome, set `REMOTION_BROWSER` to a Chrome / headless-she
 | 19 | GlitchFlash | Transition | RGB slice glitch with white flash |
 | 20 | IrisZoom | Transition | Accent ring covers, then opens |
 | 21 | GridBackground | Background | Perspective grid with horizon glow (opaque, loops) |
+| 22 | FilmLook | Background | Film grain, vignette, letterbox; wrap footage in it to also apply a muted teal-grey grade |
+| 23 | WhipCut | Transition | Whip-pan cut between two shots with horizontal motion blur (code component, takes the two shots as children) |
+
+`src/SportsCut.tsx` is a worked example of 22 and 23: a 5-shot cinematic sports cut (product first, people glimpsed, cuts hidden in whip pans), rendered at 16:9, 4:5 and 9:16 for the website.
 
 Transitions fully cover the frame at their midpoint: center them on the cut.
 

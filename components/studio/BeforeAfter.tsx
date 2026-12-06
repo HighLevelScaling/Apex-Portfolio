@@ -27,7 +27,7 @@ export default function BeforeAfter() {
             </h2>
           </div>
           <p className="max-w-sm text-white/55">
-            Lighting, motion and a hook turn a flat product photo into something people stop for. Drag the line.
+            The same shoe: a carpet snapshot on one side, a cinematic cut on the other. Drag the line.
           </p>
         </Reveal>
 
@@ -43,10 +43,10 @@ export default function BeforeAfter() {
             onPointerMove={(e) => dragging.current && move(e.clientX)}
             onPointerUp={() => (dragging.current = false)}
           >
-            <LoopVideo src="/studio/after.mp4" poster="/studio/after.jpg" className="absolute inset-0 h-full w-full object-cover" label="The rebuilt ad: product lit and in motion" />
+            <LoopVideo src="/studio/sports-16x9.mp4" poster="/studio/sports-16x9.jpg" className="absolute inset-0 h-full w-full object-cover" label="The rebuilt ad: a cinematic running sequence with the shoe in motion" />
             <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/studio/before.jpg" alt="The original ad: a flat, washed-out product photo" className="h-full w-full object-cover" style={{ filter: 'saturate(.15) brightness(1.5) contrast(.55) blur(2px)' }} />
+              <img src="/studio/shoe-before.jpg" alt="The original ad: a running shoe photographed on a living room carpet" className="h-full w-full object-cover" />
             </div>
             <span className="absolute left-5 top-5 rounded-full bg-black/60 px-4 py-2 text-xs font-black tracking-[0.2em] text-white">YOUR AD</span>
             <span className="absolute right-5 top-5 rounded-full bg-[#CCFF00] px-4 py-2 text-xs font-black tracking-[0.2em] text-black">REBUILT</span>

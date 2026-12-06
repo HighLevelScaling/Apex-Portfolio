@@ -2,7 +2,8 @@ import {Composition, Folder} from 'remotion';
 import {catalog, formats} from './catalog';
 import {LibraryReel, libraryReelDuration} from './LibraryReel';
 import {Hero, HERO_DURATION, HERO_FPS} from './hero/Hero';
-import {OgImage, ShowcaseTile, showcase} from './Showcase';
+import {OgImage, ServiceRebuild, ServiceYouTube, ShowcaseTile, showcase} from './Showcase';
+import {SportsCut, SPORTS_DURATION} from './SportsCut';
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -19,6 +20,11 @@ export const RemotionRoot: React.FC = () => (
           <Composition key={t.id} id={`Tile-${t.id}`} component={ShowcaseTile} defaultProps={{templateId: t.id, clip: t.clip, extra: t.props}} durationInFrames={entry.durationInFrames + 30} fps={30} width={960} height={540} />
         );
       })}
+      <Composition id="Svc-Rebuild" component={ServiceRebuild} durationInFrames={105} fps={30} width={960} height={540} />
+      <Composition id="Svc-YouTube" component={ServiceYouTube} durationInFrames={120} fps={30} width={960} height={540} />
+      <Composition id="SportsCut-16x9" component={SportsCut} durationInFrames={SPORTS_DURATION} fps={30} width={1600} height={900} />
+      <Composition id="SportsCut-4x5" component={SportsCut} durationInFrames={SPORTS_DURATION} fps={30} width={864} height={1080} />
+      <Composition id="SportsCut-9x16" component={SportsCut} durationInFrames={SPORTS_DURATION} fps={30} width={720} height={1280} />
       <Composition id="OgImage" component={OgImage} durationInFrames={60} fps={30} width={1200} height={630} />
     </Folder>
     {formats.map((f) => (
