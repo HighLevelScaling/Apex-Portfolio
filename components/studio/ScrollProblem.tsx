@@ -78,7 +78,7 @@ export default function ScrollProblem() {
               ))}
             </div>
             <motion.div
-              className="absolute inset-x-3 top-1/2 z-10 -translate-y-1/2 overflow-hidden rounded-xl bg-white shadow-[0_30px_80px_rgba(0,0,0,.7)]"
+              className="absolute inset-x-3 top-[96px] z-10 overflow-hidden rounded-xl bg-white shadow-[0_30px_80px_rgba(0,0,0,.7)]"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={inView ? { opacity: 1, scale: 1 } : {}}
               transition={{ delay: 0.3, type: 'spring', damping: 16 }}
@@ -90,10 +90,14 @@ export default function ScrollProblem() {
                   <div className="text-[10px] text-neutral-500">Sponsored</div>
                 </div>
               </div>
-              <div className="px-3 pb-2 text-xs text-neutral-700">Check out our new product!! Link in bio.</div>
-              <div className="flex aspect-square items-center justify-center bg-neutral-300 text-xs font-semibold text-neutral-500">
-                product_photo_final2.jpg
-              </div>
+              <div className="px-3 pb-2 text-xs text-neutral-700">New candles in stock!! Link in bio.</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/studio/bad-ad-candle.jpg"
+                alt="A low-effort product photo: a candle on a cluttered kitchen counter"
+                className="aspect-square w-full object-cover"
+                loading="lazy"
+              />
               <div className="flex items-center justify-between bg-neutral-100 px-3 py-2.5">
                 <span className="text-xs font-bold text-neutral-700">Shop now</span>
                 <span className="text-sm font-black tabular-nums text-[#FF3B5C]">
