@@ -52,7 +52,7 @@ export default function Hero() {
       <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/70 via-[#050505]/40 to-[#050505]" />
       <div className="grain pointer-events-none absolute inset-0 opacity-[0.06]" />
 
-      <div className="relative z-10 mx-auto grid min-h-[100svh] max-w-7xl items-center gap-12 px-5 pb-16 pt-28 md:px-8 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
+      <div className="relative z-10 mx-auto grid min-h-[100svh] max-w-[100rem] items-center gap-12 px-5 pb-16 pt-28 md:px-8 lg:grid-cols-[0.72fr_1.28fr] lg:gap-12 xl:px-12">
         {/* Copy */}
         <div>
           <motion.p
@@ -65,7 +65,7 @@ export default function Hero() {
             Ad creative studio for Meta ads
           </motion.p>
 
-          <h1 className="font-black uppercase leading-[0.88] tracking-tighter text-white" style={{ fontSize: 'clamp(3rem, 6.4vw, 6.6rem)' }}>
+          <h1 className="font-black uppercase leading-[0.88] tracking-tighter text-white" style={{ fontSize: 'clamp(2.8rem, 4.9vw, 5.8rem)' }}>
             {WORDS.map((word, i) => (
               <motion.span
                 key={word}
@@ -96,7 +96,7 @@ export default function Hero() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.75, duration: 0.6 }}
-            className="mt-7 max-w-xl text-base leading-relaxed text-white/70 md:text-lg"
+            className="mt-7 max-w-md text-base leading-relaxed text-white/70 md:text-lg"
           >
             We rebuild your Facebook and Instagram ads with motion, hooks and captions, then test
             fresh versions every week so you keep the winners and cut the rest.

@@ -26,7 +26,7 @@ export default function Nav() {
         scrolled || open ? 'border-b border-white/[0.06] bg-[#050505]/80 backdrop-blur-xl' : 'bg-transparent'
       }`}
     >
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
+      <nav className="mx-auto flex h-16 max-w-[100rem] items-center justify-between px-5 md:px-8 xl:px-12">
         <a href="#top" className="text-lg font-black tracking-tight text-white">
           APEX<span className="text-[#CCFF00]">.</span>
         </a>
