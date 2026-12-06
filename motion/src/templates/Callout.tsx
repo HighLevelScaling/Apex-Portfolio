@@ -26,6 +26,10 @@ export const Callout: React.FC<CalloutProps> = ({label, x, y, side = 'right', ac
   const pulse = (frame % 30) / 30;
   const ex = px + dir * lineLen;
   const ey = py - lineLen * 0.45;
+  // Keep the label chip inside the frame (approximate width from the text).
+  const margin = 40 * u;
+  const chipW = label.length * 24 * u + 52 * u;
+  const chipLeft = side === 'right' ? Math.min(ex, width - margin - chipW) : Math.max(ex - chipW, margin);
   return (
     <AbsoluteFill style={{opacity: out}}>
       <svg width={width} height={height} style={{position: 'absolute'}}>
@@ -33,7 +37,7 @@ export const Callout: React.FC<CalloutProps> = ({label, x, y, side = 'right', ac
         <circle cx={px} cy={py} r={12 * u * dot} fill={accent} />
         <polyline points={`${px},${py} ${px + dir * lineLen * 0.35},${ey} ${ex},${ey}`} fill="none" stroke={accent} strokeWidth={4 * u} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} />
       </svg>
-      <div style={{position: 'absolute', top: ey, left: ex, transform: `translate(${side === 'right' ? '0' : '-100%'}, -50%) scale(${chip})`, transformOrigin: side === 'right' ? 'left center' : 'right center', background: accent, color: '#050505', fontFamily: theme.sans, fontWeight: 800, fontSize: 40 * u, padding: `${14 * u}px ${26 * u}px`, borderRadius: 999, whiteSpace: 'nowrap'}}>
+      <div style={{position: 'absolute', top: ey, left: chipLeft, transform: `translateY(-50%) scale(${chip})`, transformOrigin: side === 'right' ? 'left center' : 'right center', background: accent, color: '#050505', fontFamily: theme.sans, fontWeight: 800, fontSize: 40 * u, padding: `${14 * u}px ${26 * u}px`, borderRadius: 999, whiteSpace: 'nowrap'}}>
         <span style={{color: '#050505'}}>{label}</span>
       </div>
     </AbsoluteFill>

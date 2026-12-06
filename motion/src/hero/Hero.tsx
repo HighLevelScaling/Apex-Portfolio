@@ -1,4 +1,5 @@
-import {AbsoluteFill, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {HeroAudio} from './HeroAudio';
 import {theme} from '../theme';
 import {clamp, useUnit} from '../lib/anim';
 import {AdCard} from '../templates/AdCard';
@@ -29,8 +30,10 @@ const Footage: React.FC<{name: string; dim?: number; rate?: number}> = ({name, d
 const Kicker: React.FC<{text: string}> = ({text}) => {
   const frame = useCurrentFrame();
   const u = useUnit();
+  const {width, height} = useVideoConfig();
+  const vertical = height > width;
   return (
-    <div style={{position: 'absolute', top: 70 * u, left: 0, right: 0, textAlign: 'center', fontFamily: theme.sans, fontWeight: 800, fontSize: 54 * u, color: theme.ink, opacity: interpolate(frame, [0, 10], [0, 1], clamp)}}>
+    <div style={{position: 'absolute', top: (vertical ? 300 : 70) * u, left: 60 * u, right: 60 * u, textAlign: 'center', fontFamily: theme.sans, fontWeight: 800, fontSize: 54 * u, color: theme.ink, opacity: interpolate(frame, [0, 10], [0, 1], clamp)}}>
       {text}
     </div>
   );
@@ -39,18 +42,20 @@ const Kicker: React.FC<{text: string}> = ({text}) => {
 /** Three "good" variants fanning out: the weekly creative-testing pitch. */
 const VariantsWall: React.FC = () => {
   const frame = useCurrentFrame();
+  const {width, height} = useVideoConfig();
+  const vertical = height > width;
   const media = ['sneaker-explode', 'espresso-pour', 'street-walk'];
   const captions = ['Built for the run you skip.', 'Your 3pm, upgraded.', 'Night shift, new fit.'];
   return (
     <AbsoluteFill style={{background: theme.bg}}>
       {media.map((m, i) => {
         const spread = interpolate(frame, [0, 18], [0, 1], clamp);
-        const x = (i - 1) * 560 * spread;
-        const rot = (i - 1) * 4 * spread;
+        const x = (i - 1) * (vertical ? 250 : 560) * spread;
+        const rot = (i - 1) * (vertical ? 7 : 4) * spread;
         return (
           <AbsoluteFill key={m} style={{transform: `translateX(${x}px) rotate(${rot}deg)`, zIndex: i === 1 ? 2 : 1}}>
             <Sequence from={i * 4} layout="none">
-              <AdCard brand="Example Co." caption={captions[i]} mediaSrc={clip(m)} ctrFrom={0.9} ctrTo={1.4 + i * 0.6} variant="good" scale={0.82} />
+              <AdCard brand="Example Co." caption={captions[i]} mediaSrc={clip(m)} ctrFrom={0.9} ctrTo={1.4 + i * 0.6} variant="good" scale={vertical ? 0.72 : 0.82} />
             </Sequence>
           </AbsoluteFill>
         );
@@ -60,8 +65,17 @@ const VariantsWall: React.FC = () => {
   );
 };
 
-export const Hero: React.FC = () => (
+export type HeroProps = {
+  /** Which licensed SFX copies to use; omit for a silent render. */
+  sfxSet?: 'h' | 'v';
+};
+
+export const Hero: React.FC<HeroProps> = ({sfxSet}) => {
+  const {width, height} = useVideoConfig();
+  const vertical = height > width;
+  return (
   <AbsoluteFill style={{background: theme.bg}}>
+    {sfxSet && <HeroAudio sfxSet={sfxSet} />}
     {/* 0–2.5s: the problem */}
     <Sequence durationInFrames={80}>
       <Footage name="phone-scroll" dim={0.55} rate={1.3} />
@@ -98,7 +112,7 @@ export const Hero: React.FC = () => (
     <Sequence from={393} durationInFrames={90}>
       <SplitCompare leftSrc={staticFile('clips/product-bottle-flat.jpg')} rightSrc={clip('product-bottle')} leftLabel="YOUR AD" rightLabel="REBUILT" />
       <Sequence from={40} layout="none">
-        <Callout label="Lit to sell" x={0.74} y={0.42} side="left" />
+        {vertical ? <Callout label="Lit to sell" x={0.57} y={0.45} side="right" /> : <Callout label="Lit to sell" x={0.74} y={0.42} side="left" />}
       </Sequence>
     </Sequence>
 
@@ -119,7 +133,7 @@ export const Hero: React.FC = () => (
     {/* 22.1–24.6s: testing, not guessing */}
     <Sequence from={663} durationInFrames={75}>
       <AbsoluteFill style={{background: theme.bg}} />
-      <BarCompare title="Every week: test, keep the winner, scale it" bars={[{label: 'Var A', value: 0.9}, {label: 'Var B', value: 1.6}, {label: 'Var C', value: 2.4}, {label: 'Var D', value: 1.2}]} suffix="% CTR" decimals={1} />
+      <BarCompare title="CTR by variant: keep the winner, scale it" bars={[{label: 'Var A', value: 0.9}, {label: 'Var B', value: 1.6}, {label: 'Var C', value: 2.4}, {label: 'Var D', value: 1.2}]} suffix="%" decimals={1} />
     </Sequence>
     <Sequence from={726} durationInFrames={24}>
       <IrisZoom />
@@ -141,4 +155,5 @@ export const Hero: React.FC = () => (
       <CTAButton text="Get a free ad audit" subtext="apexportfolio.me" />
     </Sequence>
   </AbsoluteFill>
-);
+  );
+};

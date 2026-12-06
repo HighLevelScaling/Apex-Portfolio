@@ -19,7 +19,7 @@ export const BarCompare: React.FC<BarCompareProps> = ({title, bars, suffix = '',
   const H = 520 * u;
   return (
     <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', opacity: out, fontFamily: theme.sans}}>
-      {title && <div style={{fontWeight: 800, fontSize: 56 * u, color: ink, marginBottom: 50 * u, opacity: head}}>{title}</div>}
+      {title && <div style={{fontWeight: 800, fontSize: 56 * u, color: ink, marginBottom: 50 * u, opacity: head, textAlign: 'center', padding: `0 ${60 * u}px`}}>{title}</div>}
       <div style={{display: 'flex', alignItems: 'flex-end', gap: 70 * u, height: H + 140 * u}}>
         {bars.map((b, i) => {
           const g = interpolate(frame, [8 + i * 8, 38 + i * 8], [0, 1], {...clamp, easing: easeOut});

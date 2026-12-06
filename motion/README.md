@@ -50,7 +50,27 @@ Adding a template: create it in `src/templates/`, add it to `src/catalog.tsx`, a
 
 ## Hero video
 
-`src/hero/Hero.tsx` is the 30-second site hero (Hero composition). It combines the templates with AI b-roll from Higgsfield listed in `clips.json`. The clips are not committed: download them to `public/clips/`.
+`src/hero/Hero.tsx` is the 30-second hero. It combines the templates with AI b-roll from Higgsfield listed in `clips.json`, plus music, voiceover and sound effects (`src/hero/HeroAudio.tsx`). Media files are not committed: download them to `public/clips/` and `public/audio/`.
+
+| Composition | Size | Use |
+|---|---|---|
+| `Hero` | 1920×1080, with audio | Website, YouTube |
+| `HeroVertical` | 1080×1920, with audio | Instagram Reels / Stories, YouTube Shorts |
+| `HeroSilent` | 1920×1080, no audio | Background loops |
+| `Tile-*` | 960×540 | Website template previews |
+| `OgImage` | 1200×630 still | Social share image |
+
+```bash
+npx remotion render src/index.ts HeroVertical out/apex-hero-vertical.mp4 --codec=h264 --crf=17
+```
+
+For posting, normalize loudness to about -14 LUFS:
+
+```bash
+ffmpeg -i out/apex-hero-vertical.mp4 -c:v copy -af loudnorm=I=-14:TP=-1:LRA=11 -c:a aac -b:a 320k out/apex-hero-vertical-social.mp4
+```
+
+Licensed sound effects: each Epidemic Sound download covers one output video. Download again for every new cut or regenerated version.
 
 ## Compliance rules for client work
 

@@ -1,15 +1,76 @@
 {
-  "_note": "AI b-roll for the library and hero, generated with Higgsfield (Seedance 2.5). Drafts are 480p; finalize a draft at 1080p/4K by passing its draftJobId as draft_job_id (keeps the same motion). Drafts can be finalized for 7 days after creation (2026-12-06). Files are not committed; download them to public/clips/<name>.mp4.",
+  "_note": "AI b-roll generated with Higgsfield (Seedance 2.5). The 8 clips the hero uses are finalized at 4K (final4kJobId). Files are not committed: download them to public/clips/<name>.mp4. The remaining drafts can be finalized with draft_job_id until 2026-12-13.",
   "clips": [
-    {"name": "product-bottle", "draftJobId": "ae90df66-55de-4219-a7b7-96b1b5eed7f3", "use": "Product hero shot, before/after"},
-    {"name": "sneaker-explode", "draftJobId": "fdf3604d-ef86-4173-a195-c931ea3f63c1", "use": "Product breakdown with callouts"},
-    {"name": "phone-scroll", "draftJobId": "bccde200-e9dc-4949-99dd-3434dbfe04de", "use": "Hook background: the scroll"},
-    {"name": "paint-splash", "draftJobId": "ecaf9a79-6de3-4933-8806-0863c9e1093a", "use": "Transition / energy shot"},
-    {"name": "particle-wave", "draftJobId": "2b13645f-fd48-4fe1-b3aa-80372358a666", "use": "Background behind headlines"},
-    {"name": "light-tunnel", "draftJobId": "84f99aa1-f95f-4fd0-b7a8-e9849ba600e7", "use": "Speed transition"},
-    {"name": "espresso-pour", "draftJobId": "c0b46276-21a4-4b89-9b9e-97f0bef7aee8", "use": "Food/beverage example creative"},
-    {"name": "street-walk", "draftJobId": "a77275e9-659f-4112-9353-cb1e1811745e", "use": "Fashion example creative"},
-    {"name": "ink-bloom", "draftJobId": "cbedcf30-dfc0-4e9a-a852-43a8c1de83c2", "use": "Background behind logo"},
-    {"name": "editor-desk", "draftJobId": "d8820739-e1f5-4151-b3fb-4c5256dbcf67", "use": "Behind-the-scenes / service shot"}
-  ]
+    {
+      "name": "product-bottle",
+      "draftJobId": "ae90df66-55de-4219-a7b7-96b1b5eed7f3",
+      "use": "Product hero shot, before/after",
+      "final4kJobId": "83d6e56c-16c3-44bc-8939-5cb140bbf99e"
+    },
+    {
+      "name": "sneaker-explode",
+      "draftJobId": "fdf3604d-ef86-4173-a195-c931ea3f63c1",
+      "use": "Product breakdown with callouts",
+      "final4kJobId": "18d08973-5cf4-4aad-8760-e87ac83c1f4e"
+    },
+    {
+      "name": "phone-scroll",
+      "draftJobId": "837323ea-b33f-4fa1-8e29-220a50dd3446",
+      "use": "Hook background: the scroll",
+      "final4kJobId": "3683027f-f3ad-4c8e-a566-f91d987c6c06"
+    },
+    {
+      "name": "paint-splash",
+      "draftJobId": "ecaf9a79-6de3-4933-8806-0863c9e1093a",
+      "use": "Transition / energy shot"
+    },
+    {
+      "name": "particle-wave",
+      "draftJobId": "2b13645f-fd48-4fe1-b3aa-80372358a666",
+      "use": "Background behind headlines",
+      "final4kJobId": "02cf9c8a-b439-4dbf-82d0-0b7b2d95efe5"
+    },
+    {
+      "name": "light-tunnel",
+      "draftJobId": "84f99aa1-f95f-4fd0-b7a8-e9849ba600e7",
+      "use": "Speed transition"
+    },
+    {
+      "name": "espresso-pour",
+      "draftJobId": "c0b46276-21a4-4b89-9b9e-97f0bef7aee8",
+      "use": "Food/beverage example creative",
+      "final4kJobId": "773b2196-57b4-4845-9f9e-1aadce59b2d6"
+    },
+    {
+      "name": "street-walk",
+      "draftJobId": "a77275e9-659f-4112-9353-cb1e1811745e",
+      "use": "Fashion example creative",
+      "final4kJobId": "50e9b295-216e-4985-9716-469870afd664"
+    },
+    {
+      "name": "ink-bloom",
+      "draftJobId": "cbedcf30-dfc0-4e9a-a852-43a8c1de83c2",
+      "use": "Background behind logo",
+      "final4kJobId": "0513bbaf-1b1b-49b3-8ca4-d5f06e7f6406"
+    },
+    {
+      "name": "editor-desk",
+      "draftJobId": "d8820739-e1f5-4151-b3fb-4c5256dbcf67",
+      "use": "Behind-the-scenes / service shot",
+      "final4kJobId": "e4606ab7-7c35-4283-8bd4-d6abf65e79fe"
+    }
+  ],
+  "audio": {
+    "music": {
+      "model": "elevenlabs_music_v2_5",
+      "jobId": "0c525966-3509-4d6c-bdea-e4afddf6f49b",
+      "file": "public/audio/music.mp3"
+    },
+    "voiceover": {
+      "model": "seed_audio",
+      "voice": "Reid (preset)",
+      "files": "public/audio/vo*.wav"
+    },
+    "sfx": "Epidemic Sound via Higgsfield (whoosh, impact, click); one download per output video: *-h.mp3 for the landscape cut, *-v.mp3 for the vertical cut."
+  }
 }
