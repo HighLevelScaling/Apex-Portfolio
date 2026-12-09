@@ -19,7 +19,14 @@ export const WordCaptions: React.FC<WordCaptionsProps> = ({
   const {fps, height, width} = useVideoConfig();
   const u = useUnit();
   const words = text.split(/\s+/).filter(Boolean);
-  const t = timings ?? words.map((_, i) => ({start: i * framesPerWord, end: (i + 1) * framesPerWord}));
+  const lastEnd = timings?.length ? timings[timings.length - 1].end : 0;
+  const t = words.map((_, i) => {
+    if (timings && i < timings.length) return timings[i];
+    // No timing for this word (none given, or the transcript is shorter than the text).
+    const k = timings ? i - timings.length : i;
+    const start = (timings ? lastEnd : 0) + k * framesPerWord;
+    return {start, end: start + framesPerWord};
+  });
   let active = t.findIndex((w) => frame >= w.start && frame < w.end);
   if (active === -1) active = frame >= (t[t.length - 1]?.end ?? 0) ? words.length - 1 : 0;
   const chunkStart = Math.floor(active / wordsPerChunk) * wordsPerChunk;

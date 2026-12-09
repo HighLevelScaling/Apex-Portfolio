@@ -23,7 +23,9 @@ export const LibraryReel: React.FC = () => (
           <Series.Sequence key={c.id} durationInFrames={c.durationInFrames + pad}>
             <AbsoluteFill style={{background: c.category === 'Transition' ? 'linear-gradient(135deg,#1b1b1b,#333)' : '#0d0d0d'}}>
               <Series>
-                <Series.Sequence durationInFrames={pad / 2 || 1} layout="none">{null}</Series.Sequence>
+                {pad > 0 && (
+                  <Series.Sequence durationInFrames={pad / 2} layout="none">{null}</Series.Sequence>
+                )}
                 <Series.Sequence durationInFrames={c.durationInFrames}>
                   <C {...c.defaultProps} />
                 </Series.Sequence>

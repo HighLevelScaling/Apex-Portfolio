@@ -7,6 +7,7 @@ const WORDS = ['Ads', 'that', 'stop', 'the', 'scroll.'];
 
 export default function Hero() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const bgRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
 
   // Phones get the vertical cut, everything else the widescreen cut.
@@ -18,6 +19,7 @@ export default function Hero() {
     video.poster = isPortrait ? '/studio/hero-vertical.jpg' : '/studio/hero-poster.jpg';
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       video.play().catch(() => {});
+      bgRef.current?.play().catch(() => {});
     }
   }, []);
 
@@ -42,7 +44,7 @@ export default function Hero() {
         className="absolute inset-0 h-full w-full object-cover opacity-40"
         src="/studio/bg-particles.mp4"
         poster="/studio/bg-particles.jpg"
-        autoPlay
+        ref={bgRef}
         muted
         loop
         playsInline

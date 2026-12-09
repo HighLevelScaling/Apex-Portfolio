@@ -34,7 +34,7 @@ export default function BeforeAfter() {
         <Reveal>
           <div
             ref={box}
-            className="relative aspect-video w-full cursor-ew-resize select-none overflow-hidden rounded-3xl border border-white/10"
+            className="relative aspect-video w-full cursor-ew-resize touch-pan-y select-none overflow-hidden rounded-3xl border border-white/10"
             onPointerDown={(e) => {
               dragging.current = true;
               (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -42,6 +42,8 @@ export default function BeforeAfter() {
             }}
             onPointerMove={(e) => dragging.current && move(e.clientX)}
             onPointerUp={() => (dragging.current = false)}
+            onPointerCancel={() => (dragging.current = false)}
+            onLostPointerCapture={() => (dragging.current = false)}
           >
             <LoopVideo src="/studio/sports-16x9.mp4" poster="/studio/sports-16x9.jpg" className="absolute inset-0 h-full w-full object-cover" label="The rebuilt ad: a cinematic running sequence with the shoe in motion" />
             <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
