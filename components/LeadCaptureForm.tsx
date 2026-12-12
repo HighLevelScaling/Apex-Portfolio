@@ -8,6 +8,16 @@ type LeadCaptureFormProps = {
   source: string;
   variant?: 'inline' | 'popup';
   onSuccess?: () => void;
+  /** Override the select options and copy (defaults: the original project intake). */
+  projectTypes?: string[];
+  budgets?: string[];
+  timelines?: string[];
+  projectTypeLabel?: string;
+  budgetLabel?: string;
+  timelineLabel?: string;
+  messagePlaceholder?: string;
+  submitText?: string;
+  successText?: string;
 };
 
 type SubmitState = 'idle' | 'submitting' | 'success' | 'error';
@@ -54,6 +64,15 @@ export default function LeadCaptureForm({
   source,
   variant = 'inline',
   onSuccess,
+  projectTypes = PROJECT_TYPES,
+  budgets = BUDGETS,
+  timelines = TIMELINES,
+  projectTypeLabel = 'Project type',
+  budgetLabel = 'Budget',
+  timelineLabel = 'Timeline',
+  messagePlaceholder,
+  submitText,
+  successText = 'Got it. I will follow up shortly.',
 }: LeadCaptureFormProps) {
   const [state, setState] = useState<SubmitState>('idle');
   const [error, setError] = useState('');
@@ -64,9 +83,7 @@ export default function LeadCaptureForm({
       ? 'SENDING'
       : state === 'success'
         ? 'SENT'
-        : isPopup
-          ? 'GET THE BUILD PLAN'
-          : 'START THE CONVERSATION';
+        : submitText ?? (isPopup ? 'GET THE BUILD PLAN' : 'START THE CONVERSATION');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -172,16 +189,16 @@ export default function LeadCaptureForm({
       </label>
 
       <label className={isPopup ? 'block' : 'block md:col-span-1'}>
-        <span className="sr-only">Project type</span>
+        <span className="sr-only">{projectTypeLabel}</span>
         <select
           name="projectType"
           defaultValue=""
           className="w-full cursor-pointer border border-white/10 bg-[#0a0a0a] px-4 py-4 text-sm text-white/75 outline-none transition-colors focus:border-[#CCFF00]/70"
         >
           <option value="" disabled>
-            Project type
+            {projectTypeLabel}
           </option>
-          {PROJECT_TYPES.map((option) => (
+          {projectTypes.map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
@@ -192,16 +209,16 @@ export default function LeadCaptureForm({
       {!isPopup && (
         <>
           <label className="block md:col-span-1">
-            <span className="sr-only">Budget</span>
+            <span className="sr-only">{budgetLabel}</span>
             <select
               name="budget"
               defaultValue=""
               className="w-full cursor-pointer border border-white/10 bg-[#0a0a0a] px-4 py-4 text-sm text-white/75 outline-none transition-colors focus:border-[#CCFF00]/70"
             >
               <option value="" disabled>
-                Budget
+                {budgetLabel}
               </option>
-              {BUDGETS.map((option) => (
+              {budgets.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
@@ -210,16 +227,16 @@ export default function LeadCaptureForm({
           </label>
 
           <label className="block md:col-span-1">
-            <span className="sr-only">Timeline</span>
+            <span className="sr-only">{timelineLabel}</span>
             <select
               name="timeline"
               defaultValue=""
               className="w-full cursor-pointer border border-white/10 bg-[#0a0a0a] px-4 py-4 text-sm text-white/75 outline-none transition-colors focus:border-[#CCFF00]/70"
             >
               <option value="" disabled>
-                Timeline
+                {timelineLabel}
               </option>
-              {TIMELINES.map((option) => (
+              {timelines.map((option) => (
                 <option key={option} value={option}>
                   {option}
                 </option>
@@ -232,7 +249,7 @@ export default function LeadCaptureForm({
             <textarea
               name="message"
               rows={5}
-              placeholder="What needs to happen?"
+              placeholder={messagePlaceholder ?? 'What needs to happen?'}
               className="w-full cursor-text resize-none border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-[#CCFF00]/70"
             />
           </label>
@@ -245,7 +262,7 @@ export default function LeadCaptureForm({
           <textarea
             name="message"
             rows={3}
-            placeholder="What are you building?"
+            placeholder={messagePlaceholder ?? 'What are you building?'}
             className="w-full cursor-text resize-none border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-[#CCFF00]/70"
           />
         </label>
@@ -276,7 +293,7 @@ export default function LeadCaptureForm({
           role={state === 'error' ? 'alert' : 'status'}
           aria-live="polite"
         >
-          {state === 'success' && 'Got it. I will follow up shortly.'}
+          {state === 'success' && successText}
           {state === 'error' && error}
         </p>
       </div>

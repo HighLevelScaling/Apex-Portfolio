@@ -5,26 +5,26 @@ export const siteName = 'APEX';
 export const creatorName = 'Kian';
 export const creatorHandle = '@apexbuilds';
 
-export const siteTitle = 'APEX | Custom AI Agents & Full-Stack Development';
+export const siteTitle = 'APEX | Scroll-Stopping Facebook & Instagram Ad Creative';
 export const siteDescription =
-  'APEX builds custom AI agents, automation systems, and full-stack products for serious business operators. Built by Kian for teams that need revenue-ready software.';
+  'APEX rebuilds Facebook and Instagram ads with motion graphics, hooks and captions, then tests fresh variants every week so you keep the winners. Start with a free ad audit.';
 
 export const seoKeywords = [
-  'custom AI agents',
-  'AI automation developer',
-  'AI agent development',
-  'full-stack developer',
-  'Next.js developer',
-  'business automation',
-  'agentic systems',
-  'AI product builder',
-  'SaaS development',
-  'workflow automation',
-  'AI consulting',
-  'autonomous AI systems',
-  'Vercel developer',
-  'TypeScript developer',
-  'AI agency',
+  'Facebook ad creative',
+  'Instagram ad creative',
+  'Meta ads creative agency',
+  'ad creative testing',
+  'motion graphics for ads',
+  'video ads for ecommerce',
+  'Reels ads',
+  'UGC style ads',
+  'ad creative refresh',
+  'creative fatigue',
+  'YouTube motion graphics',
+  'short form video ads',
+  'performance creative',
+  'DTC ad creative',
+  'free ad audit',
 ];
 
 export function absoluteUrl(path = '/') {
@@ -42,8 +42,8 @@ export const organizationSchema = {
   '@id': `${siteUrl}/#organization`,
   name: siteName,
   url: siteUrl,
-  logo: absoluteUrl('/og-image.png'),
-  image: absoluteUrl('/og-image.png'),
+  logo: absoluteUrl('/studio/og.jpg'),
+  image: absoluteUrl('/studio/og.jpg'),
   founder: {
     '@type': 'Person',
     name: creatorName,
@@ -52,10 +52,10 @@ export const organizationSchema = {
   description: siteDescription,
   areaServed: 'Worldwide',
   serviceType: [
-    'Custom AI agent development',
-    'Full-stack product development',
-    'Business automation systems',
-    'SaaS development',
+    'Facebook and Instagram ad creative',
+    'Ad creative testing',
+    'Motion graphics for video ads',
+    'YouTube motion graphics',
   ],
   knowsAbout: seoKeywords,
 };
@@ -76,10 +76,10 @@ export const websiteSchema = {
 export const portfolioSchema = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
-  '@id': `${siteUrl}/#portfolio`,
-  url: siteUrl,
+  '@id': `${siteUrl}/work#portfolio`,
+  url: absoluteUrl('/work'),
   name: `${siteName} AI Product Portfolio`,
-  description: siteDescription,
+  description: 'AI agents, automation systems and full-stack products built by APEX.',
   hasPart: projects.map((project, index) => ({
     '@type': 'CreativeWork',
     position: index + 1,
