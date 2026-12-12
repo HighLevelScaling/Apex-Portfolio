@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { track } from '@vercel/analytics';
+import { campaignFields, pagePath, referrerOrigin } from '../lib/lead-attribution';
 
 type LeadCaptureFormProps = {
   source: string;
@@ -42,15 +43,10 @@ function getAttribution() {
     return { page: '', referrer: '', utm: {} };
   }
 
-  const params = new URLSearchParams(window.location.search);
-  const utm = Object.fromEntries(
-    Array.from(params.entries()).filter(([key]) => key.startsWith('utm_')),
-  );
-
   return {
-    page: window.location.href,
-    referrer: document.referrer,
-    utm,
+    page: pagePath(window.location.pathname),
+    referrer: referrerOrigin(document.referrer),
+    utm: campaignFields(new URLSearchParams(window.location.search)),
   };
 }
 
@@ -101,6 +97,7 @@ export default function LeadCaptureForm({
     try {
       const response = await fetch('/api/leads', {
         method: 'POST',
+        referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });

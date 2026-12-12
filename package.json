@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "tsc app/api/leads/route.ts components/LeadCaptureForm.tsx --module commonjs --esModuleInterop --jsx react-jsx --skipLibCheck --target es2022 --outDir node_modules/.cache/lead-tests && node --test scripts/leads.test.cjs",
     "verify:canonical": "node scripts/verify-canonical-redirect.mjs",
     "lint": "next lint"
   },

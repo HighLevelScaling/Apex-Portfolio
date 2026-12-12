@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { campaignFields, pagePath, referrerOrigin } from '../../../lib/lead-attribution';
+import { leadRetryAfter, visitorIp } from '../../../lib/lead-rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -18,13 +20,13 @@ type RawLeadBody = {
   referrer?: unknown;
   consent?: unknown;
   website?: unknown;
-  utm?: Record<string, unknown>;
+  utm?: unknown;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FIELD_LIMIT = 500;
 const MESSAGE_LIMIT = 2500;
-const DEFAULT_LEAD_EMAIL_TO = 'kian@apexportfolio.me';
+const BODY_LIMIT = 16 * 1024;
 
 type Lead = {
   id: string;
@@ -68,17 +70,37 @@ function cleanString(value: unknown, limit = FIELD_LIMIT) {
   return value.replace(/\s+/g, ' ').trim().slice(0, limit);
 }
 
-function cleanUtm(value: unknown) {
-  if (!value || typeof value !== 'object') {
-    return {};
+class BodyTooLarge extends Error {}
+
+async function readLeadBody(request: Request): Promise<RawLeadBody> {
+  if (Number(request.headers.get('content-length')) > BODY_LIMIT) {
+    throw new BodyTooLarge();
   }
 
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>)
-      .filter(([key]) => key.startsWith('utm_'))
-      .map(([key, val]) => [key, cleanString(val, 160)])
-      .filter(([, val]) => val.length > 0),
-  );
+  const reader = request.body?.getReader();
+  if (!reader) throw new SyntaxError();
+
+  const bytes = new Uint8Array(BODY_LIMIT);
+  let length = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (length + value.byteLength > BODY_LIMIT) {
+        void reader.cancel().catch(() => {});
+        throw new BodyTooLarge();
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const body = JSON.parse(decoder.decode(bytes.subarray(0, length)));
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new SyntaxError();
+  return body;
 }
 
 function scoreLead(lead: {
@@ -195,7 +217,7 @@ async function sendLeadEmail(payload: LeadPayload) {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASSWORD;
-  const to = process.env.LEAD_EMAIL_TO || DEFAULT_LEAD_EMAIL_TO;
+  const to = process.env.LEAD_EMAIL_TO?.trim();
 
   if (!host || !user || !pass || !to) {
     return { configured: false, delivered: false };
@@ -264,8 +286,11 @@ export async function POST(request: Request) {
   let body: RawLeadBody;
 
   try {
-    body = await request.json();
-  } catch {
+    body = await readLeadBody(request);
+  } catch (error) {
+    if (error instanceof BodyTooLarge) {
+      return NextResponse.json({ ok: false, error: 'Submission too large.' }, { status: 413 });
+    }
     return NextResponse.json({ ok: false, error: 'Invalid JSON payload.' }, { status: 400 });
   }
 
@@ -277,6 +302,23 @@ export async function POST(request: Request) {
 
   if (!EMAIL_PATTERN.test(email)) {
     return NextResponse.json({ ok: false, error: 'A valid email is required.' }, { status: 400 });
+  }
+
+  const ip = visitorIp(request.headers);
+  try {
+    const retryAfter = await leadRetryAfter(ip);
+    if (retryAfter) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many submissions. Please try again later.' },
+        { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+      );
+    }
+  } catch {
+    console.error('Lead rate limit unavailable. Check Redis configuration and connectivity.');
+    return NextResponse.json(
+      { ok: false, error: 'The form is temporarily unavailable. Please try again later.' },
+      { status: 503 },
+    );
   }
 
   const lead = {
@@ -292,8 +334,8 @@ export async function POST(request: Request) {
     timeline: cleanString(body.timeline),
     message: cleanString(body.message, MESSAGE_LIMIT),
     source: cleanString(body.source) || 'website',
-    page: cleanString(body.page, 1000),
-    referrer: cleanString(body.referrer, 1000),
+    page: pagePath(body.page),
+    referrer: referrerOrigin(body.referrer),
     consent: body.consent === true,
   };
 
@@ -304,11 +346,9 @@ export async function POST(request: Request) {
     event: 'lead.submitted',
     lead,
     attribution: {
-      utm: cleanUtm(body.utm),
+      utm: campaignFields(body.utm),
       userAgent: cleanString(headers.get('user-agent'), 500),
-      ip:
-        cleanString(headers.get('x-forwarded-for'), 160).split(',')[0] ||
-        cleanString(headers.get('x-real-ip'), 160),
+      ip,
     },
     automation: {
       score,
@@ -355,7 +395,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (emailResult.status === 'rejected' && process.env.REQUIRE_LEAD_EMAIL === 'true') {
+  if (!emailDelivery.delivered && process.env.REQUIRE_LEAD_EMAIL === 'true') {
     return NextResponse.json({
       ok: false,
       error: 'Lead notification email failed.',
