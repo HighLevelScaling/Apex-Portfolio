@@ -104,7 +104,7 @@ export default async function ProjectSummaryPage({ params }: ProjectPageProps) {
         <div className="relative z-10 mx-auto max-w-7xl">
           <nav className="mb-10 flex items-center justify-between border-b border-white/[0.06] pb-5">
             <Link
-              href="/#selected-work"
+              href="/work#selected-work"
               className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/45 transition-colors hover:text-white"
             >
               Back to Work

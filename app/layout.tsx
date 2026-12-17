@@ -20,7 +20,7 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfa
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: siteName,
-  category: 'technology',
+  category: 'marketing',
   title: {
     default: siteTitle,
     template: '%s | APEX',
@@ -42,10 +42,10 @@ export const metadata: Metadata = {
     description: siteDescription,
     images: [
       {
-        url: absoluteUrl('/og-image.png'),
+        url: absoluteUrl('/studio/og.jpg'),
         width: 1200,
         height: 630,
-        alt: 'APEX — Custom AI Agents & Full-Stack Development',
+        alt: 'APEX: ads that stop the scroll',
       },
     ],
   },
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: siteTitle,
     description: siteDescription,
-    images: [absoluteUrl('/og-image.png')],
+    images: [absoluteUrl('/studio/og.jpg')],
     creator: creatorHandle,
   },
   robots: {
@@ -75,7 +75,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className={`${inter.variable} ${playfair.variable} font-sans antialiased`}>
           {children}
           <Analytics />

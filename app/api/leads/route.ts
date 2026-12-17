@@ -116,8 +116,8 @@ function scoreLead(lead: {
   if (lead.company) score += 10;
   if (lead.projectType) score += 10;
   if (lead.message.length > 80) score += 15;
-  if (/10k|15k|25k|50k|enterprise|retainer/i.test(lead.budget)) score += 20;
-  if (/now|asap|this month|30 days|2 weeks/i.test(lead.timeline)) score += 15;
+  if (/10k|15k|20k|25k|50k|enterprise|retainer/i.test(lead.budget)) score += 20;
+  if (/now|asap|this week|this month|30 days|2 weeks/i.test(lead.timeline)) score += 15;
   if (/popup|footer|hero/i.test(lead.source)) score += 5;
 
   return Math.min(score, 100);
