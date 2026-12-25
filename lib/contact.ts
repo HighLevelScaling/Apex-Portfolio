@@ -1,1 +1,1 @@
-export const contactEmail = 'kian@apexportfolio.me';
+export const contactEmail = 'sales@apexportfolio.me';
