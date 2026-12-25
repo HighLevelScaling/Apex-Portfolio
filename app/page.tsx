@@ -10,7 +10,9 @@ import Formats from '@/components/studio/Formats';
 import Offers from '@/components/studio/Offers';
 import Faq, { FAQS } from '@/components/studio/Faq';
 import Reveal from '@/components/studio/Reveal';
-import LeadCaptureForm from '@/components/LeadCaptureForm';
+import AuditForm from '@/components/studio/AuditForm';
+import FatigueCalculator from '@/components/studio/FatigueCalculator';
+import { contactEmail } from '@/lib/contact';
 import { organizationSchema, websiteSchema } from './seo';
 
 const TAGS = ['Hooks', 'Product motion', 'Captions', 'Reels', 'Stories', 'Feed', 'Offers', 'Before / after', 'Weekly tests', 'Shorts'];
@@ -48,6 +50,7 @@ export default function Home() {
       </div>
 
       <ScrollProblem />
+      <FatigueCalculator />
       <BeforeAfter />
       <Services />
       <Process />
@@ -63,7 +66,7 @@ export default function Home() {
           <Reveal>
             <p className="mb-5 text-[11px] font-bold uppercase tracking-[0.35em] text-[#CCFF00]">Free ad audit</p>
             <h2 className="font-black uppercase leading-[0.88] tracking-tighter text-white" style={{ fontSize: 'clamp(2.8rem, 7vw, 6.5rem)' }}>
-              Let&apos;s fix your <span className="bg-[#CCFF00] px-2 text-black">ads.</span>
+              Let&apos;s fix your <span className="inline-block bg-[#CCFF00] px-2 text-black">ads.</span>
             </h2>
             <p className="mt-8 max-w-md text-lg leading-relaxed text-white/60">
               Tell us where you advertise and send a link to your site or an ad that isn&apos;t performing.
@@ -72,18 +75,7 @@ export default function Home() {
           </Reveal>
           <Reveal delay={0.1}>
             <div className="rounded-3xl border border-white/10 bg-[#0a0a0a]/90 p-6 backdrop-blur md:p-10">
-              <LeadCaptureForm
-                source="ad_studio_audit"
-                projectTypes={['Free ad audit', 'Rebuild existing ads', 'Weekly creative testing', 'YouTube motion graphics']}
-                projectTypeLabel="What do you need?"
-                budgets={['Under $5k/mo', '$5k-$20k/mo', '$20k-$50k/mo', '$50k+/mo', 'Not running ads yet']}
-                budgetLabel="Monthly ad spend"
-                timelines={['This week', 'This month', 'Next quarter', 'Just exploring']}
-                timelineLabel="When do you want to start?"
-                messagePlaceholder="Your website, or a link to an ad you'd like rebuilt"
-                submitText="GET MY FREE AUDIT"
-                successText="Got it. We'll be in touch about your audit shortly."
-              />
+              <AuditForm source="ad_studio_audit" />
             </div>
           </Reveal>
         </div>
@@ -99,6 +91,7 @@ export default function Home() {
           </div>
           <div className="flex flex-col gap-3 text-sm text-white/50 md:items-end">
             <a href="#audit" className="font-bold text-white hover:text-[#CCFF00]">Get a free ad audit →</a>
+            <a href={`mailto:${contactEmail}`} className="hover:text-white">{contactEmail}</a>
             <Link href="/work" className="hover:text-white">AI product work</Link>
             <span>© {new Date().getFullYear()} APEX</span>
           </div>

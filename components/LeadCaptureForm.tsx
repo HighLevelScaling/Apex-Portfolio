@@ -2,12 +2,15 @@
 
 import { FormEvent, useState } from 'react';
 import { track } from '@vercel/analytics';
-import { campaignFields, pagePath, referrerOrigin } from '../lib/lead-attribution';
+import { contactEmail } from '../lib/contact';
+import { pagePath, visitAttribution } from '../lib/lead-attribution';
 
 type LeadCaptureFormProps = {
   source: string;
   variant?: 'inline' | 'popup';
   onSuccess?: () => void;
+  /** Ask for a website or ad link up front and tuck the slower questions away. */
+  askForLink?: boolean;
   /** Override the select options and copy (defaults: the original project intake). */
   projectTypes?: string[];
   budgets?: string[];
@@ -55,8 +58,7 @@ function getAttribution() {
 
   return {
     page: pagePath(window.location.pathname),
-    referrer: referrerOrigin(document.referrer),
-    utm: campaignFields(new URLSearchParams(window.location.search)),
+    ...visitAttribution(),
   };
 }
 
@@ -64,6 +66,7 @@ export default function LeadCaptureForm({
   source,
   variant = 'inline',
   onSuccess,
+  askForLink = false,
   projectTypes = PROJECT_TYPES,
   budgets = BUDGETS,
   timelines = TIMELINES,
@@ -109,6 +112,7 @@ export default function LeadCaptureForm({
       budget: formData.get('budget'),
       timeline: formData.get('timeline'),
       message: formData.get('message'),
+      adLink: formData.get('adLink'),
     };
 
     try {
@@ -119,10 +123,10 @@ export default function LeadCaptureForm({
         body: JSON.stringify(payload),
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
 
-      if (!response.ok || !result.ok) {
-        throw new Error(result.error || 'The form could not be sent.');
+      if (!response.ok || !result?.ok) {
+        throw new Error(result?.error || 'The form could not be sent.');
       }
 
       track('lead_submitted', {
@@ -139,6 +143,51 @@ export default function LeadCaptureForm({
       setError(err instanceof Error ? err.message : 'The form could not be sent.');
     }
   }
+
+  const companyField = (
+    <label className={isPopup ? 'block' : 'block md:col-span-1'}>
+      <span className="sr-only">Company</span>
+      <input
+        name="company"
+        type="text"
+        autoComplete="organization"
+        placeholder="Company"
+        className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#CCFF00]/70"
+      />
+    </label>
+  );
+
+  const timelineField = (
+    <label className="block md:col-span-1">
+      <span className="sr-only">{timelineLabel}</span>
+      <select
+        name="timeline"
+        defaultValue=""
+        className="w-full cursor-pointer border border-white/10 bg-[#0a0a0a] px-4 py-4 text-sm text-white/75 outline-none transition-colors focus:border-[#CCFF00]/70"
+      >
+        <option value="" disabled>
+          {timelineLabel}
+        </option>
+        {timelines.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  const messageField = (
+    <label className="block md:col-span-2">
+      <span className="sr-only">Project notes</span>
+      <textarea
+        name="message"
+        rows={5}
+        placeholder={messagePlaceholder ?? 'What needs to happen?'}
+        className="w-full cursor-text resize-none border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#CCFF00]/70"
+      />
+    </label>
+  );
 
   return (
     <form
@@ -161,7 +210,7 @@ export default function LeadCaptureForm({
           type="text"
           autoComplete="name"
           placeholder="Name"
-          className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-[#CCFF00]/70"
+          className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#CCFF00]/70"
         />
       </label>
 
@@ -173,20 +222,27 @@ export default function LeadCaptureForm({
           autoComplete="email"
           placeholder="Email"
           required
-          className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-[#CCFF00]/70"
+          className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#CCFF00]/70"
         />
       </label>
 
-      <label className={isPopup ? 'block' : 'block md:col-span-1'}>
-        <span className="sr-only">Company</span>
-        <input
-          name="company"
-          type="text"
-          autoComplete="organization"
-          placeholder="Company"
-          className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-[#CCFF00]/70"
-        />
-      </label>
+      {askForLink && (
+        <label className="block md:col-span-2">
+          <span className="sr-only">Your website or a link to an ad</span>
+          <input
+            name="adLink"
+            type="text"
+            inputMode="url"
+            autoCapitalize="none"
+            maxLength={1000}
+            placeholder="Your website, or a link to an ad"
+            required
+            className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#CCFF00]/70"
+          />
+        </label>
+      )}
+
+      {!askForLink && companyField}
 
       <label className={isPopup ? 'block' : 'block md:col-span-1'}>
         <span className="sr-only">{projectTypeLabel}</span>
@@ -226,34 +282,23 @@ export default function LeadCaptureForm({
             </select>
           </label>
 
-          <label className="block md:col-span-1">
-            <span className="sr-only">{timelineLabel}</span>
-            <select
-              name="timeline"
-              defaultValue=""
-              className="w-full cursor-pointer border border-white/10 bg-[#0a0a0a] px-4 py-4 text-sm text-white/75 outline-none transition-colors focus:border-[#CCFF00]/70"
-            >
-              <option value="" disabled>
-                {timelineLabel}
-              </option>
-              {timelines.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!askForLink && timelineField}
 
-          <label className="block md:col-span-2">
-            <span className="sr-only">Project notes</span>
-            <textarea
-              name="message"
-              rows={5}
-              placeholder={messagePlaceholder ?? 'What needs to happen?'}
-              className="w-full cursor-text resize-none border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-[#CCFF00]/70"
-            />
-          </label>
+          {!askForLink && messageField}
         </>
+      )}
+
+      {askForLink && (
+        <details className="md:col-span-2">
+          <summary className="cursor-pointer py-1 text-sm font-semibold text-white/70 hover:text-white">
+            Add more detail (optional)
+          </summary>
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {companyField}
+            {timelineField}
+            {messageField}
+          </div>
+        </details>
       )}
 
       {isPopup && (
@@ -263,7 +308,7 @@ export default function LeadCaptureForm({
             name="message"
             rows={3}
             placeholder={messagePlaceholder ?? 'What are you building?'}
-            className="w-full cursor-text resize-none border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/25 focus:border-[#CCFF00]/70"
+            className="w-full cursor-text resize-none border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#CCFF00]/70"
           />
         </label>
       )}
@@ -274,7 +319,7 @@ export default function LeadCaptureForm({
           type="checkbox"
           className="mt-1 h-4 w-4 cursor-pointer accent-[#CCFF00]"
         />
-        <span className="text-[11px] leading-relaxed text-white/35">
+        <span className="text-[11px] leading-relaxed text-white/60">
           Send me relevant follow-up about my project.
         </span>
       </label>
@@ -289,12 +334,20 @@ export default function LeadCaptureForm({
         </button>
 
         <p
-          className="min-h-5 text-xs text-white/35"
+          className="min-h-5 text-xs text-white/60"
           role={state === 'error' ? 'alert' : 'status'}
           aria-live="polite"
         >
           {state === 'success' && successText}
-          {state === 'error' && error}
+          {state === 'error' && (
+            <>
+              {error} You can also email{' '}
+              <a href={`mailto:${contactEmail}`} className="font-bold text-white underline">
+                {contactEmail}
+              </a>
+              .
+            </>
+          )}
         </p>
       </div>
     </form>

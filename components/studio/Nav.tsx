@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 const LINKS = [
   ['How it works', '#process'],
   ['Services', '#services'],
+  ['Calculator', '#calculator'],
   ['Motion library', '#library'],
   ['FAQ', '#faq'],
 ];

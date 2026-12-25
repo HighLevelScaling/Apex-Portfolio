@@ -16,7 +16,7 @@ export default function Process() {
   const height = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
 
   return (
-    <section id="process" className="relative px-5 py-28 md:px-8">
+    <section id="process" className="relative overflow-x-clip px-5 py-28 md:px-8">
       <div className="mx-auto grid max-w-7xl gap-16 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="lg:sticky lg:top-32 lg:self-start">
           <p className="mb-5 text-[11px] font-bold uppercase tracking-[0.35em] text-[#CCFF00]">How it works</p>

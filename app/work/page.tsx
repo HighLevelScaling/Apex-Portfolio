@@ -7,6 +7,7 @@ import ProductReel from '@/components/ProductReel';
 import { projects } from '@/lib/projects';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { contactEmail } from '@/lib/contact';
 import { portfolioSchema } from '../seo';
 
 export const metadata: Metadata = {
@@ -203,8 +204,12 @@ export default function WorkPage() {
           Get In Touch
         </a>
 
+        <p className="mt-8 text-sm text-white/60">
+          or email <a href={`mailto:${contactEmail}`} className="text-white hover:text-[#CCFF00]">{contactEmail}</a>
+        </p>
+
         <div className="mt-20 flex justify-center gap-12 text-white/15 text-[9px] uppercase tracking-[0.4em]">
-          <span>© 2025 Apex</span>
+          <span>© {new Date().getFullYear()} Apex</span>
           <span>Full-Stack · AI · Products</span>
           <span>Available Now</span>
         </div>

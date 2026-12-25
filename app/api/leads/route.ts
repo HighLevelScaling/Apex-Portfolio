@@ -15,6 +15,7 @@ type RawLeadBody = {
   budget?: unknown;
   timeline?: unknown;
   message?: unknown;
+  adLink?: unknown;
   source?: unknown;
   page?: unknown;
   referrer?: unknown;
@@ -40,6 +41,7 @@ type Lead = {
   budget: string;
   timeline: string;
   message: string;
+  adLink: string;
   source: string;
   page: string;
   referrer: string;
@@ -109,11 +111,13 @@ function scoreLead(lead: {
   budget: string;
   timeline: string;
   message: string;
+  adLink: string;
   source: string;
 }) {
   let score = 25;
 
   if (lead.company) score += 10;
+  if (lead.adLink) score += 15;
   if (lead.projectType) score += 10;
   if (lead.message.length > 80) score += 15;
   if (/10k|15k|20k|25k|50k|enterprise|retainer/i.test(lead.budget)) score += 20;
@@ -163,6 +167,7 @@ function formatLeadEmail(payload: LeadPayload) {
     ['Recommended workflow', automation.recommendedWorkflow],
     ['Name', lead.name],
     ['Email', lead.email],
+    ['Website or ad link', lead.adLink],
     ['Company', lead.company],
     ['Role', lead.role],
     ['Phone', lead.phone],
@@ -230,6 +235,10 @@ async function sendLeadEmail(payload: LeadPayload) {
     host,
     port,
     secure,
+    // Fail before Vercel's 10 second function limit so the visitor sees a real error.
+    connectionTimeout: 4000,
+    greetingTimeout: 4000,
+    socketTimeout: 6000,
     auth: {
       user,
       pass,
@@ -333,6 +342,7 @@ export async function POST(request: Request) {
     budget: cleanString(body.budget),
     timeline: cleanString(body.timeline),
     message: cleanString(body.message, MESSAGE_LIMIT),
+    adLink: cleanString(body.adLink, 1000),
     source: cleanString(body.source) || 'website',
     page: pagePath(body.page),
     referrer: referrerOrigin(body.referrer),
@@ -400,6 +410,15 @@ export async function POST(request: Request) {
       ok: false,
       error: 'Lead notification email failed.',
     }, { status: 502 });
+  }
+
+  // Never tell a visitor their message arrived when no channel accepted it.
+  if (!webhookDelivery.delivered && !emailDelivery.delivered) {
+    console.error('Lead not delivered: no email or webhook channel accepted it.');
+    return NextResponse.json(
+      { ok: false, error: 'Your message could not be delivered.' },
+      { status: 502 },
+    );
   }
 
   return NextResponse.json({

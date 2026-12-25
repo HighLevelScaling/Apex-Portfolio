@@ -236,6 +236,18 @@ export default async function ProjectSummaryPage({ params }: ProjectPageProps) {
           </div>
         </div>
       </section>
+
+      <section className="border-t border-white/[0.06] px-4 py-20 text-center md:px-8">
+        <h2 className="text-4xl font-black uppercase leading-none tracking-tighter md:text-6xl">
+          Need something like this?
+        </h2>
+        <Link
+          href="/work#lead-capture"
+          className="mt-8 inline-block bg-[#CCFF00] px-8 py-5 text-xs font-black uppercase tracking-[0.3em] text-black transition-colors hover:bg-white"
+        >
+          Start a project
+        </Link>
+      </section>
     </main>
   );
 }

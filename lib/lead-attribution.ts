@@ -36,3 +36,37 @@ export function campaignFields(input: unknown) {
   }
   return fields;
 }
+
+const VISIT_KEY = 'apex_visit';
+
+type Visit = { referrer: string; utm: Record<string, string> };
+
+function readVisit(): Visit {
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(VISIT_KEY) ?? '{}');
+    return { referrer: referrerOrigin(stored?.referrer), utm: campaignFields(stored?.utm) };
+  } catch {
+    // Storage can be blocked. Attribution is optional.
+    return { referrer: '', utm: {} };
+  }
+}
+
+/** Campaign and referrer for this visit. A tagged URL wins over what was remembered. */
+export function visitAttribution(): Visit {
+  const utm = campaignFields(new URLSearchParams(window.location.search));
+  const referrer = referrerOrigin(document.referrer);
+  const external = referrer === window.location.origin ? '' : referrer;
+  if (Object.keys(utm).length) return { referrer: external, utm };
+
+  const stored = readVisit();
+  return { referrer: stored.referrer || external, utm: stored.utm };
+}
+
+/** Keep the ad or link that brought the visitor here while they browse other pages. */
+export function rememberVisit() {
+  try {
+    window.sessionStorage.setItem(VISIT_KEY, JSON.stringify(visitAttribution()));
+  } catch {
+    // Storage can be blocked. Attribution is optional.
+  }
+}

@@ -2,6 +2,8 @@ const assert = require('node:assert/strict');
 const { test, beforeEach } = require('node:test');
 const nodemailer = require('nodemailer');
 const { POST } = require('../node_modules/.cache/lead-tests/app/api/leads/route.js');
+const { adFatigue } = require('../node_modules/.cache/lead-tests/lib/ad-fatigue.js');
+const { rememberVisit, visitAttribution } = require('../node_modules/.cache/lead-tests/lib/lead-attribution.js');
 const Form = require('../node_modules/.cache/lead-tests/components/LeadCaptureForm.js').default;
 
 const url = 'https://site.invalid/api/leads';
@@ -168,4 +170,67 @@ test('missing or blank recipient disables SMTP and respects required email deliv
   process.env.REQUIRE_LEAD_EMAIL = 'true';
   assert.equal((await submit()).status, 502);
   assert.equal(nodemailer.createTransport.mock.callCount(), 0);
+});
+
+test('a lead that no channel accepted is reported as failed', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  process.env.REQUIRE_LEAD_EMAIL = 'false';
+  process.env.REQUIRE_LEAD_WEBHOOK = 'false';
+  delete process.env.LEAD_WEBHOOK_URL;
+  assert.equal((await submit()).status, 200);
+  nodemailer.createTransport.mock.mockImplementation(() => ({
+    sendMail: async () => { throw new Error('smtp down'); },
+  }));
+  assert.equal((await submit()).status, 502);
+  delete process.env.LEAD_EMAIL_TO;
+  assert.equal((await submit()).status, 502);
+});
+
+test('the ad link reaches both channels and is escaped in the email', async () => {
+  const adLink = 'shop.example/?a=1&b=<script>';
+  assert.equal((await submit(JSON.stringify({ email, adLink }))).status, 200);
+  assert.equal(webhooks[0].lead.adLink, adLink);
+  assert.match(emails[0].html, /a=1&amp;b=&lt;script&gt;/);
+  assert.doesNotMatch(emails[0].html, /<script>/);
+});
+
+test('campaign survives moving to another page, and storage failures are harmless', (t) => {
+  const store = new Map();
+  t.after(() => { delete global.window; delete global.document; });
+  global.window = {
+    location: new URL('https://site.invalid/?utm_source=dm&secret=private'),
+    sessionStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+  };
+  global.document = { referrer: 'https://ref.invalid/private' };
+  rememberVisit();
+  assert.doesNotMatch([...store.values()].join(), /private/);
+  global.window.location = new URL('https://site.invalid/work');
+  global.document.referrer = 'https://site.invalid/';
+  rememberVisit();
+  assert.deepEqual(visitAttribution(), { referrer: 'https://ref.invalid', utm: { utm_source: 'dm' } });
+  delete global.window.sessionStorage;
+  rememberVisit();
+  assert.deepEqual(visitAttribution(), { referrer: '', utm: {} });
+});
+
+test('ad fatigue math agrees with counting clicks directly', () => {
+  const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${a} != ${b}`);
+  const simple = adFatigue({ spend: 1000, cpm: 10, bestCtr: 2, currentCtr: 1 });
+  close(simple.bestCpc, 0.5);
+  close(simple.currentCpc, 1);
+  close(simple.lostClicks, 1000);
+  close(simple.excessSpend, 500);
+  for (const [spend, cpm, bestCtr, currentCtr] of [[5000, 12, 1.8, 1.1], [73, 3.3, 9, 0.2], [2e6, 41, 0.9, 0.89]]) {
+    const r = adFatigue({ spend, cpm, bestCtr, currentCtr });
+    const views = (spend / cpm) * 1000;
+    const best = views * bestCtr / 100;
+    const now = views * currentCtr / 100;
+    close(r.lostClicks, best - now);
+    close(r.currentCpc, spend / now);
+    close(r.excessSpend, spend - now * (spend / best));
+  }
+  assert.equal(adFatigue({ spend: 1, cpm: 1, bestCtr: 1, currentCtr: 2 }).excessSpend, 0);
+  for (const bad of [0, -1, NaN, Infinity, 101]) {
+    assert.equal(adFatigue({ spend: 1, cpm: 1, bestCtr: 1, currentCtr: bad }), null);
+  }
 });
