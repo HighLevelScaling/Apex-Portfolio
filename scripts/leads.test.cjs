@@ -4,13 +4,21 @@ const nodemailer = require('nodemailer');
 const { POST } = require('../node_modules/.cache/lead-tests/app/api/leads/route.js');
 const { adFatigue } = require('../node_modules/.cache/lead-tests/lib/ad-fatigue.js');
 const { rememberVisit, visitAttribution } = require('../node_modules/.cache/lead-tests/lib/lead-attribution.js');
+const { leadLink, leadLinkError, LINK_REQUIRED_ERROR, LINK_INVALID_ERROR } = require('../node_modules/.cache/lead-tests/lib/lead-link.js');
 const Form = require('../node_modules/.cache/lead-tests/components/LeadCaptureForm.js').default;
 
 const url = 'https://site.invalid/api/leads';
 const email = 'visitor@example.org';
 const body = JSON.stringify({ email });
+// The form always posts JSON. Pass a different content-type header to override.
 const submit = (data = body, headers = {}) =>
-  POST(new Request(url, { method: 'POST', headers, body: data, duplex: 'half' }));
+  POST(new Request(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: data,
+    duplex: 'half',
+  }));
+const delivered = () => counters.size + emails.length + webhooks.length;
 
 let emails, webhooks, counters;
 beforeEach((t) => {
@@ -107,8 +115,255 @@ test('malformed, non-object and invalid submissions never consume quota or deliv
   for (const data of ['', '{', 'null', '[]', '1', 'true', '"string"', '{}']) {
     assert.equal((await submit(data)).status, 400);
   }
-  assert.equal((await submit(JSON.stringify({ email, website: 'bot' }))).status, 200);
-  assert.equal(counters.size + emails.length + webhooks.length, 0);
+  assert.equal((await submit(JSON.stringify({ email, apex_hp: 'bot' }))).status, 200);
+  assert.equal(delivered(), 0);
+});
+
+// Call the form as a plain function, with its fields and page address stubbed.
+function renderForm(t, props, fields = {}, address = 'https://site.invalid/audit') {
+  const updates = [];
+  t.mock.method(require('react'), 'useState', (initial) => [initial, (value) => updates.push(value)]);
+  global.window = { location: new URL(address) };
+  global.document = { referrer: '' };
+  const FormData = global.FormData;
+  global.FormData = class { get(key) { return fields[key] ?? null; } };
+  t.after(() => {
+    global.FormData = FormData;
+    delete global.window;
+    delete global.document;
+  });
+  global.fetch.mock.mockImplementation(async () => Response.json({ ok: true }));
+  const form = Form(props);
+  const inputs = [];
+  (function walk(node) {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'input') inputs.push(node.props);
+    walk(node.props?.children);
+  })(form);
+  const send = () => form.props.onSubmit({ preventDefault() {}, currentTarget: { reset() {} } });
+  return { inputs, send, updates };
+}
+
+test('fix 1: an autofilled "website" value no longer drops a lead, the renamed trap still does', async (t) => {
+  const response = await submit(JSON.stringify({ email, website: 'https://autofilled.example' }));
+  assert.equal(response.status, 200);
+  assert.ok((await response.json()).leadId);
+  assert.equal(emails.length, 1);
+  assert.equal(webhooks.length, 1);
+
+  const trapped = await submit(JSON.stringify({ email, apex_hp: 'bot', website: '' }));
+  assert.equal(trapped.status, 200);
+  assert.deepEqual(await trapped.json(), { ok: true, queued: true });
+  assert.equal(emails.length, 1);
+  assert.equal(webhooks.length, 1);
+  assert.equal(counters.size, 1);
+
+  const { inputs, send } = renderForm(t, { source: 'audit_landing', askForLink: true }, {
+    email, adLink: 'example.com', apex_hp: '',
+  });
+  assert.equal(inputs.filter((input) => input.name === 'website').length, 0);
+  const trap = inputs.find((input) => input.name === 'apex_hp');
+  assert.equal(trap.className, 'hidden');
+  assert.equal(trap['aria-hidden'], 'true');
+  assert.equal(trap.tabIndex, -1);
+  assert.equal(trap.autoComplete, 'off');
+  await send();
+  const sent = JSON.parse(global.fetch.mock.calls.at(-1).arguments[1].body);
+  assert.equal(sent.apex_hp, '');
+  assert.equal('website' in sent, false);
+});
+
+const badLinks = [
+  'not a link', 'localhost', 'http://localhost:3000', 'ftp://example.com/ad', 'javascript:alert(1)',
+  'mailto:someone@example.com', 'someone@example.com', 'https://', '.com', 'example.',
+  'example.com/' + 'x'.repeat(1000),
+];
+
+test('fix 2: one link check, shared by browser and server', () => {
+  assert.equal(leadLink('  example.com/ads?id=1  '), 'https://example.com/ads?id=1');
+  assert.equal(leadLink('http://shop.example.com'), 'http://shop.example.com/');
+  assert.equal(leadLink('HTTPS://Example.com/Ad'), 'https://example.com/Ad');
+  assert.equal(leadLink('example.com:8080/x'), 'https://example.com:8080/x');
+  assert.equal(leadLink('example.com/' + 'x'.repeat(988)).length, 1008);
+  for (const bad of [...badLinks, '', '   ', '\t\n', null, undefined, 5, {}]) {
+    assert.equal(leadLink(bad), '', String(bad).slice(0, 40));
+  }
+  for (const blank of ['', '   ', '\t\n', null, undefined]) {
+    assert.equal(leadLinkError(blank, true), LINK_REQUIRED_ERROR);
+    assert.equal(leadLinkError(blank, false), '');
+  }
+  for (const required of [true, false]) {
+    assert.equal(leadLinkError('example.com', required), '');
+    for (const bad of [...badLinks, 5, {}]) assert.equal(leadLinkError(bad, required), LINK_INVALID_ERROR);
+  }
+});
+
+test('fix 2: audit sources need a valid link on the server, and a bad link delivers nothing', async () => {
+  for (const source of ['ad_studio_audit', 'audit_landing']) {
+    for (const adLink of [undefined, null, '', '   ', '\t\n']) {
+      const response = await submit(JSON.stringify({ email, source, adLink }));
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), { ok: false, error: LINK_REQUIRED_ERROR });
+    }
+    for (const adLink of badLinks) {
+      const response = await submit(JSON.stringify({ email, source, adLink }));
+      assert.equal(response.status, 400, adLink.slice(0, 40));
+      assert.deepEqual(await response.json(), { ok: false, error: LINK_INVALID_ERROR });
+    }
+  }
+  assert.equal(delivered(), 0);
+
+  // Other forms keep the link optional, but a supplied link must still be valid.
+  for (const adLink of badLinks) {
+    const response = await submit(JSON.stringify({ email, source: 'embedded_project_intake', adLink }));
+    assert.equal(response.status, 400, adLink.slice(0, 40));
+    assert.equal((await response.json()).error, LINK_INVALID_ERROR);
+  }
+  assert.equal(delivered(), 0);
+  assert.equal((await submit(JSON.stringify({ email, source: 'embedded_project_intake', adLink: '  ' }))).status, 200);
+  assert.equal(webhooks[0].lead.adLink, '');
+
+  assert.equal((await submit(JSON.stringify({ email, source: 'audit_landing', adLink: ' example.com/ads?id=1 ' }))).status, 200);
+  assert.equal(webhooks[1].lead.adLink, 'example.com/ads?id=1');
+  assert.equal(webhooks[1].lead.source, 'audit_landing');
+  assert.equal((await submit(JSON.stringify({ email, source: 'ad_studio_audit', adLink: 'https://example.com' }))).status, 200);
+  assert.equal(emails.length, 3);
+});
+
+test('fix 2: the form shows link errors without sending, and sends a valid link', async (t) => {
+  for (const [adLink, message] of [['   ', LINK_REQUIRED_ERROR], [null, LINK_REQUIRED_ERROR], ['not a link', LINK_INVALID_ERROR]]) {
+    const { send, updates } = renderForm(t, { source: 'audit_landing', askForLink: true }, { email, adLink });
+    await send();
+    assert.deepEqual(updates, ['submitting', '', 'error', message]);
+    assert.equal(global.fetch.mock.callCount(), 0);
+  }
+
+  const bad = renderForm(t, { source: 'embedded_project_intake' }, { email, adLink: 'not a link' });
+  await bad.send();
+  assert.deepEqual(bad.updates, ['submitting', '', 'error', LINK_INVALID_ERROR]);
+  assert.equal(global.fetch.mock.callCount(), 0);
+
+  const good = renderForm(t, { source: 'audit_landing', askForLink: true }, { email, adLink: 'example.com' });
+  await good.send();
+  assert.deepEqual(good.updates, ['submitting', '', 'success']);
+  assert.equal(JSON.parse(global.fetch.mock.calls[0].arguments[1].body).adLink, 'example.com');
+
+  // A server error reaches the visitor as written.
+  const refused = renderForm(t, { source: 'embedded_project_intake' }, { email });
+  global.fetch.mock.mockImplementation(async () =>
+    Response.json({ ok: false, error: LINK_REQUIRED_ERROR }, { status: 400 }));
+  await refused.send();
+  assert.deepEqual(refused.updates, ['submitting', '', 'error', LINK_REQUIRED_ERROR]);
+});
+
+test('fix 3: the function limit covers the slowest rate limit plus SMTP path', async () => {
+  const config = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../vercel.json'), 'utf8'));
+  assert.equal(config.functions['app/api/**'].maxDuration, 20);
+  assert.equal((await submit()).status, 200);
+  const smtp = nodemailer.createTransport.mock.calls[0].arguments[0];
+  assert.deepEqual(
+    [smtp.connectionTimeout, smtp.greetingTimeout, smtp.socketTimeout],
+    [4000, 4000, 6000],
+  );
+  const worstCase = 2000 + smtp.connectionTimeout + smtp.greetingTimeout + smtp.socketTimeout;
+  assert.ok(worstCase < config.functions['app/api/**'].maxDuration * 1000);
+});
+
+test('fix 4: only JSON posts are accepted', async () => {
+  for (const type of ['text/plain', 'text/plain;charset=UTF-8', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x', 'application/jsonp', '']) {
+    const response = await submit(body, { 'content-type': type });
+    assert.equal(response.status, 415, type);
+    assert.equal((await response.json()).ok, false);
+  }
+  // No header given: fetch labels a string body as text/plain, bytes get no type at all.
+  assert.equal((await POST(new Request(url, { method: 'POST', body }))).status, 415);
+  const untyped = new Request(url, { method: 'POST', body: Buffer.from(body) });
+  assert.equal(untyped.headers.get('content-type'), null);
+  assert.equal((await POST(untyped)).status, 415);
+  assert.equal(delivered(), 0);
+
+  assert.equal((await submit(body, { 'content-type': 'Application/JSON; charset=utf-8' })).status, 200);
+  assert.equal(emails.length, 1);
+});
+
+test('fix 4: cross-site posts are refused before the rate limit and delivery', async () => {
+  const refused = [
+    { origin: 'https://evil.invalid' },
+    { origin: 'https://evil.invalid', host: 'site.invalid' },
+    { origin: 'https://site.invalid.evil.invalid', host: 'site.invalid' },
+    { origin: 'https://site.invalid:8443', host: 'site.invalid' },
+    { origin: 'null', host: 'site.invalid' },
+    { origin: '', host: 'site.invalid' },
+    // The forwarded host is the public one, so it wins over the internal host.
+    { origin: 'https://internal.invalid', host: 'internal.invalid', 'x-forwarded-host': 'site.invalid' },
+    { 'sec-fetch-site': 'cross-site' },
+    { 'sec-fetch-site': 'cross-site', origin: 'https://site.invalid', host: 'site.invalid' },
+  ];
+  for (const headers of refused) {
+    const response = await submit(body, headers);
+    assert.equal(response.status, 403, JSON.stringify(headers));
+    assert.equal((await response.json()).ok, false);
+  }
+  assert.equal(delivered(), 0);
+
+  const allowed = [
+    {},
+    { host: 'site.invalid' },
+    { origin: 'https://site.invalid' },
+    { origin: 'https://site.invalid', host: 'site.invalid', 'sec-fetch-site': 'same-origin' },
+    { origin: 'https://Site.Invalid', host: 'site.invalid' },
+    { origin: 'http://localhost:3000', host: 'localhost:3000' },
+    { origin: 'https://site.invalid', host: 'internal.invalid', 'x-forwarded-host': 'site.invalid' },
+    { 'sec-fetch-site': 'same-origin' },
+    { 'sec-fetch-site': 'none' },
+  ];
+  for (const [i, headers] of allowed.entries()) {
+    const response = await submit(body, { ...headers, 'x-vercel-forwarded-for': '192.0.2.' + i });
+    assert.equal(response.status, 200, JSON.stringify(headers));
+  }
+  assert.equal(emails.length, allowed.length);
+  assert.equal(webhooks.length, allowed.length);
+});
+
+test('fix 5: click IDs are remembered and delivered, other parameters never are', async (t) => {
+  const long = 'c'.repeat(600);
+  const response = await submit(JSON.stringify({
+    email,
+    utm: {
+      utm_source: 'meta', utm_content: 'x'.repeat(200),
+      fbclid: ' fb-1 ', gclid: long, msclkid: 'ms-1', ttclid: 'tt-1',
+      dclid: 'private', twclid: 'private', token: 'private', fbclid2: 'private', gclid_extra: 'private',
+    },
+  }));
+  assert.equal(response.status, 200);
+  const expected = {
+    utm_source: 'meta', utm_content: 'x'.repeat(160),
+    fbclid: 'fb-1', gclid: 'c'.repeat(500), msclkid: 'ms-1', ttclid: 'tt-1',
+  };
+  assert.deepEqual(webhooks[0].attribution.utm, expected);
+  assert.ok(emails[0].text.includes('UTM: ' + JSON.stringify(expected)));
+  assert.match(emails[0].html, /fbclid/);
+  assert.doesNotMatch(JSON.stringify([webhooks, emails]), /private/);
+
+  const store = new Map();
+  t.after(() => { delete global.window; delete global.document; });
+  global.window = {
+    location: new URL('https://site.invalid/?fbclid=fb-2&gclid=g-2&msclkid=ms-2&ttclid=tt-2&dclid=private&secret=private'),
+    sessionStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+  };
+  global.document = { referrer: '' };
+  rememberVisit();
+  assert.doesNotMatch([...store.values()].join(), /private/);
+  global.window.location = new URL('https://site.invalid/audit');
+  rememberVisit();
+  const clickIds = { fbclid: 'fb-2', gclid: 'g-2', msclkid: 'ms-2', ttclid: 'tt-2' };
+  assert.deepEqual(visitAttribution(), { referrer: '', utm: clickIds });
+
+  const { send } = renderForm(t, { source: 'embedded_project_intake' }, { email }, 'https://site.invalid/audit');
+  global.window.sessionStorage = { getItem: (k) => store.get(k) ?? null, setItem() {} };
+  await send();
+  assert.deepEqual(JSON.parse(global.fetch.mock.calls.at(-1).arguments[1].body).utm, clickIds);
 });
 
 test('enforces the byte cap before parsing, even for streams without a reliable length', async () => {

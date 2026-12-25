@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { campaignFields, pagePath, referrerOrigin } from '../../../lib/lead-attribution';
+import { AUDIT_SOURCES, leadLinkError } from '../../../lib/lead-link';
 import { leadRetryAfter, visitorIp } from '../../../lib/lead-rate-limit';
 
 export const runtime = 'nodejs';
@@ -20,7 +21,7 @@ type RawLeadBody = {
   page?: unknown;
   referrer?: unknown;
   consent?: unknown;
-  website?: unknown;
+  apex_hp?: unknown;
   utm?: unknown;
 };
 
@@ -73,6 +74,38 @@ function cleanString(value: unknown, limit = FIELD_LIMIT) {
 }
 
 class BodyTooLarge extends Error {}
+
+// A browser cannot send JSON to another site without a preflight this route never
+// answers, and it always labels where a POST came from. Requests without an Origin
+// header (server-to-server, older clients) are still allowed.
+function rejectCrossSite(request: Request) {
+  const headers = request.headers;
+  const contentType = headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+  if (contentType !== 'application/json') {
+    return NextResponse.json(
+      { ok: false, error: 'Content-Type must be application/json.' },
+      { status: 415 },
+    );
+  }
+
+  const forbidden = () =>
+    NextResponse.json({ ok: false, error: 'Cross-site requests are not allowed.' }, { status: 403 });
+
+  if (headers.get('sec-fetch-site')?.trim().toLowerCase() === 'cross-site') return forbidden();
+
+  const origin = headers.get('origin');
+  if (origin === null) return null;
+
+  const forwardedHost = headers.get('x-forwarded-host')?.split(',')[0].trim();
+  const ownHost = forwardedHost || headers.get('host')?.trim() || new URL(request.url).host;
+  let originHost = '';
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    // "null" and other opaque origins are never this site.
+  }
+  return originHost && originHost.toLowerCase() === ownHost.toLowerCase() ? null : forbidden();
+}
 
 async function readLeadBody(request: Request): Promise<RawLeadBody> {
   if (Number(request.headers.get('content-length')) > BODY_LIMIT) {
@@ -235,7 +268,8 @@ async function sendLeadEmail(payload: LeadPayload) {
     host,
     port,
     secure,
-    // Fail before Vercel's 10 second function limit so the visitor sees a real error.
+    // Worst case is 2s rate limit + 4s connect + 4s greeting + 6s socket = 16s. That fits the
+    // 20 second maxDuration in vercel.json, so the visitor sees a real error, not a platform timeout.
     connectionTimeout: 4000,
     greetingTimeout: 4000,
     socketTimeout: 6000,
@@ -292,6 +326,10 @@ async function postWebhook(payload: LeadPayload) {
 }
 
 export async function POST(request: Request) {
+  // Before reading the body, counting against the rate limit or delivering anything.
+  const rejected = rejectCrossSite(request);
+  if (rejected) return rejected;
+
   let body: RawLeadBody;
 
   try {
@@ -303,7 +341,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'Invalid JSON payload.' }, { status: 400 });
   }
 
-  if (cleanString(body.website)) {
+  // Hidden trap field. Its name must stay one that browser autofill never fills in.
+  if (cleanString(body.apex_hp)) {
     return NextResponse.json({ ok: true, queued: true });
   }
 
@@ -311,6 +350,12 @@ export async function POST(request: Request) {
 
   if (!EMAIL_PATTERN.test(email)) {
     return NextResponse.json({ ok: false, error: 'A valid email is required.' }, { status: 400 });
+  }
+
+  const source = cleanString(body.source) || 'website';
+  const linkError = leadLinkError(body.adLink, AUDIT_SOURCES.includes(source));
+  if (linkError) {
+    return NextResponse.json({ ok: false, error: linkError }, { status: 400 });
   }
 
   const ip = visitorIp(request.headers);
@@ -343,7 +388,7 @@ export async function POST(request: Request) {
     timeline: cleanString(body.timeline),
     message: cleanString(body.message, MESSAGE_LIMIT),
     adLink: cleanString(body.adLink, 1000),
-    source: cleanString(body.source) || 'website',
+    source,
     page: pagePath(body.page),
     referrer: referrerOrigin(body.referrer),
     consent: body.consent === true,
