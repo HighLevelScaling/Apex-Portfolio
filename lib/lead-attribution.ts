@@ -1,4 +1,8 @@
 const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+// Ad platform click IDs. These run longer than campaign names.
+const CLICK_ID_KEYS = ['fbclid', 'gclid', 'msclkid', 'ttclid'];
+const CAMPAIGN_LIMIT = 160;
+const CLICK_ID_LIMIT = 500;
 
 function httpUrl(value: unknown, base?: string) {
   if (!value || typeof value !== 'string') return;
@@ -26,12 +30,13 @@ export function campaignFields(input: unknown) {
   const fields: Record<string, string> = {};
   if (!input || typeof input !== 'object' || Array.isArray(input)) return fields;
 
-  for (const key of CAMPAIGN_KEYS) {
+  for (const key of [...CAMPAIGN_KEYS, ...CLICK_ID_KEYS]) {
+    const limit = CLICK_ID_KEYS.includes(key) ? CLICK_ID_LIMIT : CAMPAIGN_LIMIT;
     const value = input instanceof URLSearchParams
       ? input.get(key)
       : (input as Record<string, unknown>)[key];
     if (typeof value !== 'string') continue;
-    const cleaned = value.replace(/\s+/g, ' ').trim().slice(0, 160);
+    const cleaned = value.replace(/\s+/g, ' ').trim().slice(0, limit);
     if (cleaned) fields[key] = cleaned;
   }
   return fields;

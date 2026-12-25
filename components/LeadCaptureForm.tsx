@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react';
 import { track } from '@vercel/analytics';
 import { contactEmail } from '../lib/contact';
 import { pagePath, visitAttribution } from '../lib/lead-attribution';
+import { LINK_LIMIT, leadLinkError } from '../lib/lead-link';
 
 type LeadCaptureFormProps = {
   source: string;
@@ -102,7 +103,7 @@ export default function LeadCaptureForm({
       referrer: attribution.referrer,
       utm: attribution.utm,
       consent: formData.get('consent') === 'on',
-      website: formData.get('website'),
+      apex_hp: formData.get('apex_hp'),
       name: formData.get('name'),
       email: formData.get('email'),
       company: formData.get('company'),
@@ -114,6 +115,14 @@ export default function LeadCaptureForm({
       message: formData.get('message'),
       adLink: formData.get('adLink'),
     };
+
+    // The same check the server runs, so a bad link is caught before sending.
+    const linkError = leadLinkError(payload.adLink, askForLink);
+    if (linkError) {
+      setState('error');
+      setError(linkError);
+      return;
+    }
 
     try {
       const response = await fetch('/api/leads', {
@@ -196,7 +205,7 @@ export default function LeadCaptureForm({
     >
       <input
         type="text"
-        name="website"
+        name="apex_hp"
         tabIndex={-1}
         autoComplete="off"
         aria-hidden="true"
@@ -234,7 +243,7 @@ export default function LeadCaptureForm({
             type="text"
             inputMode="url"
             autoCapitalize="none"
-            maxLength={1000}
+            maxLength={LINK_LIMIT}
             placeholder="Your website, or a link to an ad"
             required
             className="w-full cursor-text border border-white/10 bg-white/[0.04] px-4 py-4 text-sm text-white outline-none transition-colors placeholder:text-white/50 focus:border-[#CCFF00]/70"
